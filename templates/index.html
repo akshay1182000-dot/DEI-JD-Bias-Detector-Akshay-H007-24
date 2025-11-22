@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>DEI JD Bias Detector_Akshay_H007-24</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      :root{
+        --bg:#f4f7fb; --card:#ffffff; --muted:#6b7280; --accent:#2563eb; --glass:#eef6ff;
+        --warn:#fff9e6; --warn-border:#ffe9a8; --good:#ecfdf5;
+        --green:#16a34a; --yellow:#f59e0b; --red:#ef4444; --fair-green:#059669;
+      }
+      body{
+        font-family: Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+        background:var(--bg);
+        color:#111;
+        margin:0;
+        padding:32px;
+      }
+      .wrap{max-width:1000px;margin:0 auto;}
+      .panel{
+        background:var(--card);
+        border-radius:12px;
+        padding:22px;
+        box-shadow:0 6px 22px rgba(18,38,63,0.06);
+      }
+      header{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;}
+      header h2{margin:0;font-size:20px;}
+      header p{margin:0;color:var(--muted);font-size:13px;}
+      label{font-weight:600;font-size:14px;color:#111;}
+      textarea{
+        width:100%;height:220px;padding:12px;border-radius:8px;border:1px solid #e6edf3;
+        background:#fbfdff;resize:vertical;
+      }
+      select,input,button{
+        padding:10px 12px;border-radius:8px;border:1px solid #d5e3ff;background:white;
+      }
+      .controls{display:flex;gap:10px;align-items:center;margin-top:10px;}
+      .row{display:flex;gap:18px;margin-top:18px;}
+      .tiles{display:flex;gap:14px;margin-top:18px;}
+      .tile{
+        flex:1;padding:18px;border-radius:10px;background:var(--glass);
+        text-align:center;border:1px solid rgba(37,99,235,0.08);
+      }
+      .tile h4{margin:0;font-size:13px;color:var(--muted);}
+      .tile p{margin:6px 0 0;font-weight:700;font-size:20px;}
+      .btn{background:var(--accent);color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;}
+      .highlight{
+        background:linear-gradient(90deg,#fffdf2,#fffefb);
+        padding:12px;border-radius:8px;margin-top:10px;
+        border:1px solid #f6e7c0;
+      }
+      .snippet{
+        display:block;font-family:ui-monospace,Menlo,monospace;
+        background:#f6f9fc;padding:8px;border-radius:6px;margin-top:8px;white-space:pre-wrap;
+      }
+      .rec{
+        background:#fffef7;border-radius:8px;padding:12px;
+        border:1px solid #fff1c9;margin-top:10px;
+      }
+      .small{font-size:13px;color:var(--muted);}
+      .jsonBox{
+        background:#f2f6fb;border-radius:8px;padding:12px;margin-top:12px;
+        max-height:240px;overflow:auto;
+        border:1px solid #e7f0fb;font-family:ui-monospace,Menlo,monospace;font-size:12px;
+      }
+      .footer{margin-top:14px;font-size:13px;color:var(--muted);}
+      .explain{
+        margin-top:10px;padding:12px;border-radius:8px;
+        background:#fbfdff;border:1px solid #eef6ff;
+      }
+      /* color classes */
+      .status-green{background:linear-gradient(90deg,#ecfdf5,#f0fff4);border:1px solid rgba(16,185,129,0.12);}
+      .status-yellow{background:linear-gradient(90deg,#fff8ed,#fffdf6);border:1px solid rgba(245,158,11,0.12);}
+      .status-red{background:linear-gradient(90deg,#fff2f2,#fff7f7);border:1px solid rgba(239,68,68,0.12);}
+      .score-small{font-size:12px;color:var(--muted);margin-top:6px;}
+    </style>
+  </head>
+
+  <body>
+    <div class="wrap">
+      <div class="panel">
+
+        <header>
+          <h2>DEI JD Bias Detector_Akshay_H007-24</h2>
+          <p class="muted">Explainable Prototype (Assignment Submission)</p>
+        </header>
+
+        <div>
+          <label>Industry:</label>
+          <select id="industry" name="industry">
+            {% for ind in industries %}
+              <option value="{{ind}}">{{ind}}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="margin-top:14px;">
+          <label>Job Description:</label>
+          <textarea id="text" name="text" placeholder="Paste job description here..."></textarea>
+        </div>
+
+        <div class="controls">
+          <button id="analyzeBtn" class="btn">Analyze</button>
+          <button id="toggleJson" style="background:#fff;border:1px solid #dbeafe;color:#2563eb;border-radius:8px;padding:10px;">
+            Show JSON
+          </button>
+        </div>
+
+        <div class="tiles" id="scoreTiles" style="display:none;">
+          <div id="biasTile" class="tile"><h4>Bias</h4><p id="biasVal">--</p><div class="score-small" id="biasLabel"></div></div>
+          <div id="strictTile" class="tile"><h4>Strictness</h4><p id="strictVal">--</p><div class="score-small" id="strictLabel"></div></div>
+          <div id="fairTile" class="tile"><h4>Fairness</h4><p id="fairVal">--</p><div class="score-small" id="fairLabel"></div></div>
+        </div>
+
+        <!-- Fairness Explanation -->
+        <div class="explain" id="fairnessExplain" style="display:none;">
+          <strong>What is Fairness?</strong>
+          <p class="small">
+            Fairness is a combined score (0–100) where higher = more inclusive.  
+            It uses: <strong>Bias (60%)</strong> + <strong>Requirement Strictness (40%)</strong>.  
+            Bias = wording issues. Strictness = overly restrictive requirements.
+          </p>
+        </div>
+
+        <div id="highlightsArea"></div>
+        <div id="recoArea"></div>
+
+        <div id="jsonWrap" style="display:none;">
+          <h3 class="small">Raw JSON (technical details)</h3>
+          <pre id="rawJson" class="jsonBox"></pre>
+        </div>
+
+        <div class="footer">
+          Designed by <strong>Akshay (H007-24)</strong> as part of the Non-Market Strategy AI Assignment.
+        </div>
+
+      </div>
+    </div>
+
+    <script>
+      function biasColorClass(score){
+        // lower is better for Bias (0 best)
+        if(score <= 20) return 'status-green';
+        if(score <= 50) return 'status-yellow';
+        return 'status-red';
+      }
+      function strictColorClass(score){
+        // lower is better for Strictness
+        if(score <= 20) return 'status-green';
+        if(score <= 50) return 'status-yellow';
+        return 'status-red';
+      }
+      function fairColorClass(score){
+        // higher is better for Fairness
+        if(score >= 80) return 'status-green';
+        if(score >= 60) return 'status-yellow';
+        return 'status-red';
+      }
+      function biasLabel(score){
+        if(score <=20) return 'Low bias';
+        if(score <=50) return 'Moderate bias';
+        return 'High bias';
+      }
+      function strictLabel(score){
+        if(score <=20) return 'Low strictness';
+        if(score <=50) return 'Moderate strictness';
+        return 'High strictness';
+      }
+      function fairLabel(score){
+        if(score >=80) return 'Highly fair';
+        if(score >=60) return 'Fair';
+        if(score >=40) return 'Borderline';
+        return 'Unfair';
+      }
+
+      async function analyzeText(){
+        const text = document.getElementById('text').value;
+        const industry = document.getElementById('industry').value;
+
+        if(!text || text.length < 30){
+          alert("Please paste at least 30 characters.");
+          return;
+        }
+
+        const fd = new FormData();
+        fd.append('text', text);
+        fd.append('industry', industry);
+
+        const res = await fetch('/analyze', {method:'POST', body: fd});
+        if(!res.ok){ const j = await res.json(); alert(j.error || "Error analyzing text"); return; }
+
+        const data = await res.json();
+
+        // Score Tiles
+        const bias = Number(data.scores.BiasScore || 0);
+        const strict = Number(data.scores.RequirementStrictness || 0);
+        const fair = Number(data.scores.FairnessScore || 0);
+
+        document.getElementById('biasVal').innerText = bias;
+        document.getElementById('strictVal').innerText = strict;
+        document.getElementById('fairVal').innerText = fair;
+
+        // apply color classes
+        const biasTile = document.getElementById('biasTile');
+        const strictTile = document.getElementById('strictTile');
+        const fairTile = document.getElementById('fairTile');
+
+        biasTile.className = 'tile ' + biasColorClass(bias);
+        strictTile.className = 'tile ' + strictColorClass(strict);
+        fairTile.className = 'tile ' + fairColorClass(fair);
+
+        document.getElementById('biasLabel').innerText = biasLabel(bias);
+        document.getElementById('strictLabel').innerText = strictLabel(strict);
+        document.getElementById('fairLabel').innerText = fairLabel(fair);
+
+        document.getElementById('scoreTiles').style.display = "flex";
+        document.getElementById('fairnessExplain').style.display = "block";
+
+        // Highlights
+        const ha = document.getElementById('highlightsArea');
+        ha.innerHTML = "<h3 style='margin-top:16px;'>Top Highlights</h3>";
+        data.highlights.slice(0,6).forEach(h=>{
+          const d = document.createElement('div');
+          d.className = "highlight";
+          d.innerHTML = `
+            <strong>${h.issue_type} (${h.severity})</strong>
+            <div class="snippet">${h.sentence}</div>
+          `;
+          ha.appendChild(d);
+        });
+
+        // Recommendations
+        const ra = document.getElementById('recoArea');
+        ra.innerHTML = "<h3 style='margin-top:16px;'>Recommendations (Top)</h3>";
+        data.recommendations.slice(0,6).forEach(r=>{
+          const p = document.createElement('div');
+          p.className = "rec";
+          p.innerHTML = `
+            <strong>For: ${r.for}</strong>
+            <div class="small">${r.suggestion}</div>
+            <div class="small"><em>${r.rationale}</em></div>
+          `;
+          ra.appendChild(p);
+        });
+
+        document.getElementById('rawJson').innerText = JSON.stringify(data, null, 2);
+      }
+
+      document.getElementById('analyzeBtn').addEventListener('click', analyzeText);
+
+      // Toggle JSON
+      document.getElementById('toggleJson').addEventListener('click', function(){
+        const wrap = document.getElementById('jsonWrap');
+        if(wrap.style.display === 'none'){
+          wrap.style.display = 'block';
+          this.innerText = "Hide JSON";
+        } else {
+          wrap.style.display = 'none';
+          this.innerText = "Show JSON";
+        }
+      });
+    </script>
+
+  </body>
+</html>
